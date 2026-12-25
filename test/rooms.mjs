@@ -1,6 +1,8 @@
 // Rooms, keys, dates, slow signal and pre-2022 browsers. Usage: npm test
 import {launch,ok,done,PICK,OPEN,z} from './lib.mjs';import {serve} from './serve.mjs';const srv=await serve('dist',4353);
 const b=await launch({port:9421}),t=await b.tab(),U='http://127.0.0.1:4353/';await t.go(U);
+// The first frame must already be right: a taken room never shows a key, not even for a moment.
+const f=await b.tab();await f.s('Page.addScriptToEvaluateOnNewDocument',{source:`addEventListener('DOMContentLoaded',()=>requestAnimationFrame(()=>window.FIRST=[...document.querySelectorAll('.taken .hang')].map(e=>getComputedStyle(e).opacity).join()))`});await f.go(U);ok('taken keys are gone from the first frame',await f.ev('FIRST')==='0,0',await f.ev('FIRST'));f.close();await t.s('Page.bringToFront');
 await t.tap('[data-room=pawikan] .lab');ok('name opens the room',await t.ev(OPEN)===true);ok('photo arrives',await t.ev(`document.querySelector('.strip img').naturalWidth>0`));ok('three photos in order',await t.ev(`[...document.querySelectorAll('.strip img')].length`)===3);
 ok('small photo on a normal phone',/-720\.avif/.test(await t.ev(`document.querySelector('.strip img').currentSrc`)),await t.ev(`document.querySelector('.strip img').currentSrc`));
 await t.key('Escape',27);ok('Escape closes',await t.ev(OPEN)===false);ok('focus goes back to the name',await t.ev(`document.activeElement===document.querySelector('[data-room=pawikan] .lab')`),await t.ev('document.activeElement.className'));

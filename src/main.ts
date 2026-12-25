@@ -143,7 +143,7 @@ $('prev').addEventListener('click', () => { view = step(view, -1); paint(); }); 
 $('cancel').addEventListener('click', () => closeBox(cal)); cal.addEventListener('click', (e) => { if (e.target === cal) closeBox(cal); });
 $('done').addEventListener('click', () => { if (a === null || z === null) return; from = a; to = z; closeBox(cal); draw(); });
 
-draw(); watchSpeed();
+draw(); watchSpeed(); requestAnimationFrame(() => requestAnimationFrame(() => board.classList.add('ready'))); // taken keys are gone from the first frame; only later changes fade
 // Each key swings when its own picture arrives, so a slow signal never leaves them moving unseen.
 ROOMS.forEach((r, i) => { const b = cells.get(r.id)!, img = b.querySelector<HTMLImageElement>('.key')!, go = () => swing(b, 7, 80 + i * 90); if (img.complete) go(); else img.addEventListener('load', go, { once: true }); });
 
