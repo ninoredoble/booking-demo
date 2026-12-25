@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dungguan Beach House: sample booking page</title>
+<meta name="description" content="A sample booking page for an invented beach house. Guests pick dates and a room, and the owner confirms.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#9fd2cb">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div class="sun" aria-hidden="true"></div>
+<header class="top"><p class="name">Dungguan Beach House</p><p class="sample">Sample page</p></header>
+<main>
+  <div class="intro">
+    <h1>Pick your dates. <span>Take a key.</span></h1>
+    <button class="dates" id="dates" type="button" aria-haspopup="dialog">
+      <span class="d"><small>Check in</small><b id="in"></b></span>
+      <span class="d"><small>Check out</small><b id="out"></b></span>
+      <span class="chg">Change</span>
+    </button>
+  </div>
+  <div class="board" id="board" role="group" aria-label="Rooms"></div>
+  <p class="note">An empty hook means the room is taken. This place is invented, and so are its prices.</p>
+</main>
+<section class="desk" aria-label="Your room">
+  <div class="slot" id="slot" aria-hidden="true"></div>
+  <p class="pick" id="pick" aria-live="polite"></p>
+  <button class="go" id="go" type="button">Request room</button>
+</section>
+<dialog class="cal" id="cal" aria-labelledby="calh"><div class="calin">
+  <div class="calt"><button type="button" id="prev" aria-label="Previous month"></button><h2 id="calh"></h2><button type="button" id="next" aria-label="Next month"></button></div>
+  <div class="wk" aria-hidden="true"><i>Sun</i><i>Mon</i><i>Tue</i><i>Wed</i><i>Thu</i><i>Fri</i><i>Sat</i></div>
+  <div class="days" id="days"></div>
+  <p class="hint" id="hint" aria-live="polite"></p>
+  <div class="calb"><button type="button" class="txt" id="cancel">Cancel</button><button type="button" class="go" id="done">Show free rooms</button></div>
+</div></dialog>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

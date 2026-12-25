@@ -1,0 +1,25 @@
+{
+  "name": "dungguan-booking-demo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Sample booking-request page for an invented beach house: pick dates, take a room key, the owner confirms.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4330",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4331",
+    "art": "node art/render.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "d3-contour": "^4.0.3",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.0",
+    "@fontsource/sansita": "^6.0.0"
+  }
+}

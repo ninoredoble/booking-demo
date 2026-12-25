@@ -1,0 +1,16 @@
+// Renders the key board pieces in headless Chrome and saves them as WebP. Usage: node art/render.mjs [names...]
+import { createServer } from 'vite'; import { spawn, execFileSync } from 'node:child_process'; import { writeFileSync, mkdtempSync, readFileSync, existsSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+const ids = ['pawikan', 'bangsi', 'kasag', 'bituon', 'sakayan', 'kinhason'], all = ['wall', 'desk', 'palm', 'rail', 'hooks', ...ids.flatMap((i) => [i, i + ':shadow'])];
+const jobs = process.argv.slice(2).length ? process.argv.slice(2) : all, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const server = await createServer({ configFile: false, root: '.', logLevel: 'error', server: { port: 4339, host: '127.0.0.1' } }); await server.listen();
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=9391', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'art-'))}`, '--no-first-run', '--use-angle=metal', 'about:blank'], { stdio: 'ignore' });
+const api = async (p, m = 'GET') => (await fetch('http://127.0.0.1:9391' + p, { method: m })).json(); for (let i = 0; i < 60; i++) try { await api('/json/version'); break; } catch { await sleep(200); }
+const metrics = existsSync('src/art.json') ? JSON.parse(readFileSync('src/art.json')) : {};
+async function worker(queue) {
+  const t = await api('/json/new?about:blank', 'PUT'), ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r)); let id = 0; const w = new Map();
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { w.get(m.id)(m); w.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') console.log('page error:', m.params.exceptionDetails.exception?.description?.slice(0, 300)); };
+  const send = (method, params = {}) => new Promise((r) => { w.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? 'failed'); return r.result.result.value; };
+  await send('Runtime.enable'); await send('Page.enable'); await send('Page.navigate', { url: 'http://127.0.0.1:4339/art/render.html' }); for (let i = 0; i < 80 && !(await ev('window.ready===true')); i++) await sleep(150);
+  while (queue.length) { const j = queue.shift(), t0 = Date.now(), r = await ev(`window.render(${JSON.stringify(j)})`), n = j.replace(':', '-'); writeFileSync(`art/out/${n}.png`, Buffer.from(r.png.split(',')[1], 'base64')); execFileSync('cwebp', ['-quiet', '-q', j === 'wall' ? '62' : '82', '-alpha_q', '88', '-m', '6', `art/out/${n}.png`, '-o', `public/art/${n}.webp`]); metrics[n] = { w: r.w, h: r.h, valley: r.valley }; console.log(n, r.w + 'x' + r.h, ((Date.now() - t0) / 1000).toFixed(1) + 's'); } ws.close();
+}
+try { const q = [...jobs]; await Promise.all([worker(q), worker(q)]); writeFileSync('src/art.json', JSON.stringify(metrics, null, 1)); } catch (e) { console.log('FAILED', e.message); process.exitCode = 1; } finally { chrome.kill(); await server.close(); }
