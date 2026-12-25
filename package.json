@@ -8,18 +8,19 @@
     "dev": "vite --host 127.0.0.1 --port 4330",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4331",
-    "art": "node art/render.mjs"
+    "art": "node art/render.mjs && node art/pack.mjs",
+    "test": "npm run build && node test/rooms.mjs && node test/no-signal.mjs",
+    "speed": "node test/speed.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.0",
+    "@fontsource/sansita": "^6.0.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "d3-contour": "^4.0.3",
+    "sharp": "^0.35.6",
     "three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
-  },
-  "dependencies": {
-    "@fontsource-variable/anek-latin": "^6.0.0",
-    "@fontsource/sansita": "^6.0.0"
   }
 }

@@ -1,15 +1,21 @@
 // Everything that changes from one hotel to the next lives in this file.
-export interface Room { id: string; name: string; means: string; sleeps: number; beds: string; price: number }
+export interface Room { id: string; name: string; means: string; sleeps: number; beds: string; where: string; has: string; price: number; photos: [file: string, shows: string][] }
 
 export const RESORT = { name: 'Dungguan Beach House', checkIn: '2 pm', checkOut: '12 noon' };
 
 export const ROOMS: Room[] = [
-  { id: 'pawikan', name: 'Pawikan', means: 'turtle', sleeps: 4, beds: '2 queen beds', price: 3200 },
-  { id: 'bangsi', name: 'Bangsi', means: 'flying fish', sleeps: 2, beds: '1 queen bed', price: 2400 },
-  { id: 'kasag', name: 'Kasag', means: 'crab', sleeps: 3, beds: '1 queen, 1 single', price: 2800 },
-  { id: 'bituon', name: 'Bituon', means: 'star', sleeps: 2, beds: '1 king bed', price: 2600 },
-  { id: 'sakayan', name: 'Sakayan', means: 'boat', sleeps: 6, beds: '2 queen, 2 single', price: 4500 },
-  { id: 'kinhason', name: 'Kinhason', means: 'seashell', sleeps: 4, beds: '2 queen beds', price: 3200 },
+  { id: 'pawikan', name: 'Pawikan', means: 'sea turtle', sleeps: 4, beds: '2 double beds', where: 'Ground floor, sea-view deck', has: 'Breakfast, aircon, hot shower, Wi-Fi, TV', price: 3200,
+    photos: [['14025023', 'Two double beds with red pillows and a glass door to the garden'], ['14025032', 'The same room from the bathroom side, with a TV and a long bench'], ['14025896', 'A roofed deck with two chairs facing the sea']] },
+  { id: 'bangsi', name: 'Bangsi', means: 'flying fish', sleeps: 2, beds: '1 queen bed', where: 'Upstairs, balcony over the water', has: 'Breakfast, electric fan, hot shower, Wi-Fi', price: 2400,
+    photos: [['12652920', 'A queen bed beside a balcony with two chairs and the sea behind'], ['19533230', 'Chairs and small tables on a terrace by the bay']] },
+  { id: 'kasag', name: 'Kasag', means: 'crab', sleeps: 3, beds: '1 queen bed, 1 daybed', where: 'Upstairs, hammock and terrace', has: 'Breakfast, electric fan, hot shower, Wi-Fi', price: 2800,
+    photos: [['34956269', 'A dark wood room with a queen bed, a daybed and a hammock by the windows'], ['5028910', 'A rattan chair and a round table on a wooden terrace']] },
+  { id: 'bituon', name: 'Bituon', means: 'star', sleeps: 2, beds: '1 king bed', where: 'Ground floor, opens to a porch', has: 'Breakfast, aircon, hot shower, Wi-Fi, TV', price: 2600,
+    photos: [['14025907', 'A king bed under a white net in a room with wooden walls'], ['14025909', 'The same room from the bed side, with a desk and a porch door']] },
+  { id: 'sakayan', name: 'Sakayan', means: 'boat', sleeps: 6, beds: '1 king bed, 2 double beds', where: 'Wooden cabin, two bedrooms', has: 'Breakfast, aircon, hot shower, Wi-Fi', price: 4500,
+    photos: [['14465265', 'The first bedroom, with two double beds and a wide window'], ['14465273', 'The second bedroom, with a king bed on a wooden floor']] },
+  { id: 'kinhason', name: 'Kinhason', means: 'seashell', sleeps: 4, beds: '2 queen beds', where: 'Ground floor, biggest bathroom', has: 'Breakfast, aircon, hot shower, Wi-Fi, desk', price: 3200,
+    photos: [['29000312', 'Two queen beds under a white net, with a blue headboard'], ['29000313', 'The same room from the side, with a desk and a tiled bathroom']] },
 ];
 
 /** Days since 1970 for a calendar date. Working in whole days keeps time zones out of it. */
@@ -26,6 +32,8 @@ export function isTaken(room: string, night: Day): boolean {
   return h - Math.floor(h) < (weekday(night) === 5 || weekday(night) === 6 ? 0.34 : 0.14);
 }
 export const isFree = (room: string, from: Day, to: Day) => { for (let d = from; d < to; d++) if (isTaken(room, d)) return false; return true; };
+/** First day on or after `from` when the room is free for that many nights in a row. */
+export const nextFree = (room: string, from: Day, n: number): Day | null => { for (let d = from; d < from + 120; d++) if (isFree(room, d, d + n)) return d; return null; };
 export const freeRooms = (from: Day, to: Day) => ROOMS.filter((r) => isFree(r.id, from, to));
 
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o });

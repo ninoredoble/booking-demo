@@ -1,0 +1,7 @@
+// Opens the page once, cuts the connection, and opens it again.
+import {launch,ok,done,PICK,z} from './lib.mjs';import {serve} from './serve.mjs';const out='art/out',srv=await serve('dist',4352),b=await launch({port:9422}),U='http://127.0.0.1:4352/';
+const n=await b.tab();await n.s('Emulation.setScriptExecutionDisabled',{value:true});await n.go(U);await n.shot(out+'/no-js.png');
+const t=await b.tab();await t.go(U,2500);await t.tap('[data-room=pawikan] .lab',900);await t.go('about:blank',200);srv.closeAllConnections();await new Promise(r=>srv.close(r));
+await t.go(U,2500);await t.shot(out+'/offline.png');ok('opens with no signal',/^4 rooms/.test(await t.ev(PICK)),await t.ev(PICK));ok('all keys show with no signal',await t.ev(`[...document.querySelectorAll('.key')].every(i=>i.naturalWidth>0)`));ok('fonts show with no signal',await t.ev(`document.fonts.check('800 20px Sansita')&&[...document.fonts].filter(f=>f.status==='loaded').length>=2`));
+await t.tap('[data-room=pawikan] .lab',900);ok('a room seen before still has photos',await t.ev(`document.querySelector('.strip img').naturalWidth>0`));await t.key('Escape',27);await t.tap('[data-room=bituon] .lab',900);await t.shot(out+'/offline-new-room.png');ok('missing photo says why',/needs a signal/.test(await t.ev(`document.querySelector('.strip').innerText`)));ok('a new room still opens',await t.ev(`document.querySelector('#infoh').textContent`)==='Bituon');
+b.close();done();

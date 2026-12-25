@@ -8,6 +8,8 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#9fd2cb">
 <link rel="icon" href="data:,">
+<link rel="preload" href="./fonts/sansita.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <div class="sun" aria-hidden="true"></div>
@@ -21,13 +23,14 @@
       <span class="chg">Change</span>
     </button>
   </div>
-  <div class="board" id="board" role="group" aria-label="Rooms"></div>
-  <p class="note">An empty hook means the room is taken. This place is invented, and so are its prices.</p>
+  <noscript><style>.dates, .desk { display: none; }</style><p class="note">Free dates need JavaScript, which is turned off here. A real page would show the hotel’s phone number instead.</p></noscript>
+  <div class="board" id="board" role="group" aria-label="Rooms"><!--board--></div>
+  <p class="note">An empty hook means the room is taken. This place is invented, and so are its rooms and prices.</p>
 </main>
 <section class="desk" aria-label="Your room">
   <div class="slot" id="slot" aria-hidden="true"></div>
   <p class="pick" id="pick" aria-live="polite"></p>
-  <button class="go" id="go" type="button">Request room</button>
+  <button class="go" id="go" type="button" hidden>Request room</button>
 </section>
 <dialog class="cal" id="cal" aria-labelledby="calh"><div class="calin">
   <div class="calt"><button type="button" id="prev" aria-label="Previous month"></button><h2 id="calh"></h2><button type="button" id="next" aria-label="Next month"></button></div>
@@ -36,6 +39,7 @@
   <p class="hint" id="hint" aria-live="polite"></p>
   <div class="calb"><button type="button" class="txt" id="cancel">Cancel</button><button type="button" class="go" id="done">Show free rooms</button></div>
 </div></dialog>
+<dialog class="info" id="info" aria-labelledby="infoh"><div class="infoin" id="infoin"></div></dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
