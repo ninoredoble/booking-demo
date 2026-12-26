@@ -1,6 +1,6 @@
 // The guest's details: who is staying, and a number the owner can text back.
 import { key } from './board.ts';
-import { $, closeBox, openBox, rise, settle, still } from './device.ts';
+import { $, closeBox, esc, openBox, rise, settle, still } from './device.ts';
 import { type Read, readName, readPhone } from './guest.ts';
 import { type Day, type Room, dayShort, nights, peso } from './resort.ts';
 
@@ -8,7 +8,7 @@ export interface Stay { room: Room; from: Day; to: Day }
 export interface Request extends Stay { name: string; phone: string; guests: number; note: string }
 
 const ask = $<HTMLDialogElement>('ask'), form = $<HTMLFormElement>('form'), after = $('after'), who = $<HTMLInputElement>('who'), phone = $<HTMLInputElement>('phone'), note = $<HTMLTextAreaElement>('note');
-const mouse = matchMedia('(hover: hover)'), esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const mouse = matchMedia('(hover: hover)');
 let stay: Stay, room = '';
 
 /** The line under a field holds its hint, or what is wrong. It is always there, so nothing jumps while someone reaches for a button. */
@@ -49,7 +49,10 @@ export function openAsk(s: Stay, sent: Request | null) {
   (sent ? $('afterh') : mouse.matches ? who : $('askh')).focus({ preventScroll: true }); rise(ask.querySelector('.infoin')!);
 }
 
-export function onAsk(send: (r: Request) => void, again: () => void) {
+/** Clears the card, so the next person to hold this phone never sees the last one's details. */
+export function forget() { form.reset(); room = $('guests').innerHTML = after.innerHTML = ''; tell(who); tell(phone); note.dispatchEvent(new Event('input')); }
+
+export function onAsk(send: (r: Request) => void, again: () => void, owner: () => void) {
   form.addEventListener('submit', (e) => {
     e.preventDefault(); const name = check(who, readName), number = check(phone, readPhone);
     if (name === null || number === null) return (name === null ? who : phone).focus();
@@ -58,7 +61,8 @@ export function onAsk(send: (r: Request) => void, again: () => void) {
     if (still()) return; // the shorter card slides from where the long one stood
     ask.animate([{ transform: `translateY(${top - ask.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.3,.7,.25,1)' }); $('askkey').querySelector('img')!.animate([-74, -58, -82, -70, -74].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 700, easing: 'ease-in-out' });
   });
-  $('again').addEventListener('click', () => { form.reset(); room = $('guests').innerHTML = ''; tell(who); tell(phone); note.dispatchEvent(new Event('input')); closeBox(ask); again(); });
+  $('again').addEventListener('click', () => { closeBox(ask); again(); });
+  $('theirs').addEventListener('click', () => { closeBox(ask); owner(); });
   for (const b of ask.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeBox(ask));
   ask.addEventListener('click', (e) => { if (e.target === ask) closeBox(ask); });
 }

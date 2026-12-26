@@ -1,7 +1,7 @@
 // Everything that changes from one hotel to the next lives in this file.
 export interface Room { id: string; name: string; means: string; sleeps: number; beds: string; where: string; has: string; price: number; photos: [file: string, shows: string][] }
 
-export const RESORT = { name: 'Dungguan Beach House', checkIn: '2 pm', checkOut: '12 noon' };
+export const RESORT = { name: 'Dungguan Beach House', site: 'dungguan.example', checkIn: '2 pm', checkOut: '12 noon', pay: 'Pay at the front desk.' };
 
 export const ROOMS: Room[] = [
   { id: 'pawikan', name: 'Pawikan', means: 'sea turtle', sleeps: 4, beds: '2 double beds', where: 'Ground floor, sea-view deck', has: 'Breakfast, aircon, hot shower, Wi-Fi, TV', price: 3200,
@@ -24,8 +24,14 @@ export const today = (): Day => { const n = new Date(); return Date.UTC(n.getFul
 export const weekday = (d: Day) => (((d + 4) % 7) + 7) % 7;
 export const nextFriday = (): Day => { const t = today(); return t + 1 + ((5 - weekday(t + 1) + 7) % 7); };
 
+/** Nights that went during this visit, because the owner answered a request. */
+const gone = new Set<string>();
+export const closeNights = (room: string, from: Day, to: Day) => { for (let d = from; d < to; d++) gone.add(room + d); };
+export const openNights = () => gone.clear();
+
 /** Sample bookings: made up, but always the same for the same night. The coming weekend always has two rooms gone. */
 export function isTaken(room: string, night: Day): boolean {
+  if (gone.has(room + night)) return true;
   const fri = nextFriday(), i = ROOMS.findIndex((r) => r.id === room);
   if (night >= fri && night < fri + 2) return room === 'bangsi' || room === 'kinhason';
   const block = Math.floor((night + i * 2) / 3), h = Math.sin(block * 12.9898 + i * 78.233) * 43758.5453;

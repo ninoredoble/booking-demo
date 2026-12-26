@@ -1,11 +1,12 @@
 import './style.css';
-import { type Request, onAsk, openAsk } from './ask.ts';
+import { type Request, forget, onAsk, openAsk } from './ask.ts';
 import blurs from './blur-photos.json' with { type: 'json' };
 import { key, shadow } from './board.ts';
 import { $, closeBox, openBox, rise, slowNet, still, watchSpeed } from './device.ts';
-import { RESORT, ROOMS, type Day, type Room, dayLong, dayShort, freeRooms, isFree, monthName, nextFree, nextFriday, nights, peso, today, weekday } from './resort.ts';
+import { type Answer, onOwner, openOwner } from './owner.ts';
+import { RESORT, ROOMS, type Day, type Room, closeNights, dayLong, dayShort, freeRooms, isFree, monthName, nextFree, nextFriday, nights, openNights, peso, today, weekday } from './resort.ts';
 
-let from: Day = nextFriday(), to: Day = from + 2, held: Room | null = null, sent: Request | null = null;
+let from: Day = nextFriday(), to: Day = from + 2, held: Room | null = null, sent: Request | null = null, ended: { name: string; answer: Answer } | null = null;
 
 // The board ----------------------------------------------------------------
 const board = $('board');
@@ -31,9 +32,10 @@ function draw() {
   }
   const n = to - from, left = freeRooms(from, to).length;
   document.body.classList.toggle('has', !!held);
-  $('pick').innerHTML = sent ? `<b>Request sent</b><span>The owner will text you</span>` : held ? `<b>${held.name}</b><span>${nights(n)}, ${peso(held.price * n)}</span>` : left ? `<b>${left} ${left === 1 ? 'room is' : 'rooms are'} free</b><span>${lost ? `${lost.name} is taken on those dates` : 'Tap a key to take it, or a name to look inside'}</span>` : '<b>No rooms are free</b><span>Try other dates</span>';
+  if (held) ended = null;
+  $('pick').innerHTML = ended ? `<b>${ended.name} is ${ended.answer === 'yes' ? 'booked' : 'marked taken'}</b><span>The next guest sees an empty hook</span>` : sent ? `<b>Request sent</b><span>The owner will text you</span>` : held ? `<b>${held.name}</b><span>${nights(n)}, ${peso(held.price * n)}</span>` : left ? `<b>${left} ${left === 1 ? 'room is' : 'rooms are'} free</b><span>${lost ? `${lost.name} is taken on those dates` : 'Tap a key to take it, or a name to look inside'}</span>` : '<b>No rooms are free</b><span>Try other dates</span>';
   $('slot').innerHTML = held ? key(held.id) : '';
-  $('go').hidden = !held; $('go').textContent = sent ? 'See request' : 'Request room';
+  $('go').hidden = !held && !ended; $('go').textContent = ended ? 'Start again' : sent ? 'See request' : 'Request room';
 }
 
 /** Moves the key from where it was to the desk, where it lies on its side. */
@@ -59,8 +61,12 @@ board.addEventListener('click', (e) => {
 });
 board.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = (e.target as Element).closest<HTMLElement>('.take'); if (b && !b.contains(e.relatedTarget as Node) && !b.closest('.taken,.mine')) swing(b, 5); });
 
-$('go').addEventListener('click', () => { if (held) openAsk({ room: held, from, to }, sent); });
-onAsk((r) => { sent = r; draw(); }, () => { const old = held; held = null; from = nextFriday(); to = from + 2; draw(); if (old) swing(cells.get(old.id)!, 13); $('dates').focus({ preventScroll: true }); });
+$('go').addEventListener('click', () => { if (held) openAsk({ room: held, from, to }, sent); else if (ended) again(); });
+/** Back to the first screen, with every key where it was. */
+function again() { const old = held; held = ended = null; forget(); openNights(); from = nextFriday(); to = from + 2; draw(); if (old) swing(cells.get(old.id)!, 13); $('dates').focus({ preventScroll: true }); }
+onAsk((r) => { sent = r; draw(); }, again, () => { if (sent) openOwner(sent); });
+// Either answer closes those nights: the room is booked, or the owner said it isn't free.
+onOwner((answer) => { if (!sent) return; const { room, from: a, to: z } = sent; closeNights(room.id, a, z); held = null; ended = { name: room.name, answer }; forget(); draw(); $('go').focus({ preventScroll: true }); });
 
 // Inside a room ------------------------------------------------------------
 const info = $<HTMLDialogElement>('info'), infoin = $('infoin');
@@ -92,7 +98,7 @@ function showRoom(r: Room) {
   infoin.querySelector<HTMLElement>('[data-do=back]')!.addEventListener('click', () => closeBox(info));
   infoin.querySelector<HTMLElement>('.infob .go')!.addEventListener('click', (e) => {
     const what = (e.currentTarget as HTMLElement).dataset.do, tag = infoin.querySelector('.tag .key'), start = tag ? box(tag) : new DOMRect(); closeBox(info);
-    if (what === 'dates') return openDates(); if (what === 'move') { from = next!; to = next! + n; draw(); return; }
+    if (what === 'dates') return openDates(); if (what === 'move') { from = next!; to = next! + n; ended = null; draw(); return; }
     toggle(r, start);
   });
   cells.get(r.id)!.querySelector<HTMLElement>('.lab')!.focus({ preventScroll: true }); // Back returns here, also in Safari
@@ -129,7 +135,7 @@ $('days').addEventListener('keydown', (e) => {
 });
 $('prev').addEventListener('click', () => { view = step(view, -1); paint(); }); $('next').addEventListener('click', () => { view = step(view, 1); paint(); });
 $('cancel').addEventListener('click', () => closeBox(cal)); cal.addEventListener('click', (e) => { if (e.target === cal) closeBox(cal); });
-$('done').addEventListener('click', () => { if (a === null || z === null) return; from = a; to = z; closeBox(cal); draw(); });
+$('done').addEventListener('click', () => { if (a === null || z === null) return; from = a; to = z; closeBox(cal); ended = null; draw(); });
 
 draw(); watchSpeed(); requestAnimationFrame(() => requestAnimationFrame(() => board.classList.add('ready'))); // taken keys are gone from the first frame; only later changes fade
 // Each key swings when its own picture arrives, so a slow signal never leaves them moving unseen.

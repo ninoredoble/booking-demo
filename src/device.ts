@@ -1,5 +1,6 @@
 // Slow phones, slow signal, old browsers.
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+export const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 type Net = { saveData?: boolean; effectiveType?: string };
 const net = (navigator as { connection?: Net }).connection;
 export const slowNet = () => !!net && (!!net.saveData || /2g|3g/.test(net.effectiveType ?? ''));

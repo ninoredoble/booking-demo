@@ -51,7 +51,12 @@
     <p class="fine">This is a sample page, so nothing you type is sent.</p>
   </form>
   <div class="card" id="after" hidden></div>
-  <div class="infob"><button type="button" class="txt" data-close>Back</button><span class="free">No payment now</span><button type="submit" form="form" class="go">Send request</button><button type="button" class="txt" id="again" data-after="1" hidden>Start again</button><button type="button" class="go" data-after="1" data-close hidden>Done</button></div>
+  <div class="infob"><button type="button" class="txt" data-close>Back</button><span class="free">No payment now</span><button type="submit" form="form" class="go">Send request</button><button type="button" class="txt" id="again" data-after="1" hidden>Start again</button><button type="button" class="go" id="theirs" data-after="1" hidden>See the owner’s text</button></div>
+</div></dialog>
+<dialog class="info own" id="own" aria-labelledby="ownh"><div class="infoin">
+  <div class="side"><h2 id="ownh" tabindex="-1"></h2><p id="ownp"></p><div class="slot" id="ownkey" aria-hidden="true"></div></div>
+  <div class="cell" id="cell"><p class="bar" id="clock" aria-hidden="true"></p><p class="by">DUNGGUAN<small>Text message</small></p><div class="sms" id="sms"></div></div>
+  <div class="infob"><button type="button" class="txt" data-say="no">Decline</button><span class="free">The link opens these buttons</span><button type="button" class="go" data-say="yes">Confirm</button><button type="button" class="txt" data-say="" data-after="1" hidden>Back</button><span class="free" data-after="1" hidden>Sample. Nothing was sent.</span><button type="button" class="go" id="fin" data-after="1" hidden>Done</button></div>
 </div></dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>
