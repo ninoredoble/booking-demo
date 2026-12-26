@@ -1,7 +1,8 @@
 // Small driver for one headless browser. launch({port, flags, bin}) -> {tab, close}
 import {spawn} from 'node:child_process';import {writeFileSync,mkdtempSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';
 export const z=ms=>new Promise(r=>setTimeout(r,ms));
-export async function launch({port,flags=[],bin='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}){
+const CHROME=process.env.CHROME??(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'google-chrome');
+export async function launch({port,flags=[],bin=CHROME}){
  const c=spawn(bin,['--headless'+(flags.includes('old')?'':'=new'),`--remote-debugging-port=${port}`,`--user-data-dir=${mkdtempSync(join(tmpdir(),'t-'))}`,'--no-first-run',...flags.filter(f=>f!=='old'),'about:blank'],{stdio:'ignore'});
  const J=async(p,m='GET')=>(await fetch(`http://127.0.0.1:${port}${p}`,{method:m})).json();let up=false;for(let i=0;i<60&&!up;i++)try{await J('/json/version');up=true}catch{await z(200)}if(!up){c.kill();throw new Error('browser did not start')}
  return {version:(await J('/json/version')).Browser,close:()=>c.kill(),async tab({w=390,h=844,dpr=2,mobile=true}={}){let t;try{t=await J('/json/new?about:blank','PUT')}catch{t=await J('/json/new?about:blank')}
