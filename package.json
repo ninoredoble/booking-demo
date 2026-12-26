@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4331",
     "art": "node art/render.mjs && node art/pack.mjs",
-    "test": "npm run build && node test/rooms.mjs && node test/no-signal.mjs",
+    "test": "npm run build && node test/all.mjs",
     "speed": "node test/speed.mjs"
   },
   "devDependencies": {

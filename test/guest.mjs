@@ -1,0 +1,8 @@
+// Names and numbers the way guests really type them. Usage: node test/guest.mjs
+import {readName,readPhone} from '../src/guest.ts';import {ok,done} from './lib.mjs';
+const good={'09171234567':'0917 123 4567','0917 123 4567':'0917 123 4567','0917-123-4567':'0917 123 4567',' 0917.123.4567 ':'0917 123 4567','9171234567':'0917 123 4567','639171234567':'0917 123 4567','+639171234567':'0917 123 4567','+63 (917) 123-4567':'0917 123 4567','+63 0917 123 4567':'0917 123 4567','00639171234567':'0917 123 4567','08951234567':'0895 123 4567','08171234567':'0817 123 4567','+61 412 345 678':'+61412345678','0061412345678':'+61412345678','+1 (415) 555-0142':'+14155550142'};
+for(const [t,want] of Object.entries(good)){const r=readPhone(t);ok(`"${t}" reads as ${want}`,r.value===want,r)}
+const bad={'':/Add a number/,'   ':/Add a number/,'0917 123 456':/^1 digit missing/,'0917':/^7 digits missing/,'0917 123 45678':/^1 digit too many/,'(088) 855-2108':/Start with 09/,'02 8123 4567':/Start with 09/,'855-2108':/Start with 09/,'415 555 0142':/Start with 09/,'09171234567 / 09181234567':/one number/,'call me':/digits only/,'+':/8 to 15/,'+1 23':/8 to 15/,'0000':/8 to 15|Start with/,'<b>0917</b>':/digits only/,'63':/missing|Start with/};
+for(const [t,why] of Object.entries(bad)){const r=readPhone(t);ok(`"${t}" is refused: ${r.problem}`,why.test(r.problem??''),r)}
+ok('names keep their letters',readName('  Niña   Dela Peña ').value==='Niña Dela Peña');ok('one-word names are fine',readName('Jo').value==='Jo');ok('names in other scripts are fine',readName('김민준').value==='김민준');for(const t of ['','  ','123','...'])ok(`"${t}" is not a name`,!!readName(t).problem);
+ok("every message is short enough for one line",Object.keys(bad).every(t=>readPhone(t).problem.length<=43));done();

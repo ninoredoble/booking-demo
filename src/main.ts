@@ -1,26 +1,11 @@
 import './style.css';
+import { type Request, onAsk, openAsk } from './ask.ts';
 import blurs from './blur-photos.json' with { type: 'json' };
 import { key, shadow } from './board.ts';
+import { $, closeBox, openBox, rise, slowNet, still, watchSpeed } from './device.ts';
 import { RESORT, ROOMS, type Day, type Room, dayLong, dayShort, freeRooms, isFree, monthName, nextFree, nextFriday, nights, peso, today, weekday } from './resort.ts';
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-let from: Day = nextFriday(), to: Day = from + 2, held: Room | null = null;
-
-// Slow phones, slow signal, old browsers -----------------------------------
-type Net = { saveData?: boolean; effectiveType?: string };
-const net = (navigator as { connection?: Net }).connection, slowNet = () => !!net && (!!net.saveData || /2g|3g/.test(net.effectiveType ?? ''));
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let tired = false;
-/** Nothing moves for people who asked for that, or on a computer that can't keep up. */
-const still = () => tired || calm.matches;
-/** Counts frames while the keys swing in. Under 24 a second, the page stops animating for good. */
-function watchSpeed() {
-  let n = 0, t0 = 0; const tick = (t: number) => { t0 ||= t; n++; if (t - t0 < 1000) requestAnimationFrame(tick); else if (!document.hidden && n < 24) { tired = true; document.documentElement.classList.add('still'); } };
-  requestAnimationFrame(tick);
-}
-// Browsers from before 2022 may not know showModal. The sheet still opens, just more simply.
-const openBox = (d: HTMLDialogElement) => { if (d.showModal) d.showModal(); else { d.setAttribute('open', ''); document.documentElement.classList.add('nodlg'); } };
-const closeBox = (d: HTMLDialogElement) => { if ('showModal' in d) d.close(); else (d as HTMLElement).removeAttribute('open'); };
+let from: Day = nextFriday(), to: Day = from + 2, held: Room | null = null, sent: Request | null = null;
 
 // The board ----------------------------------------------------------------
 const board = $('board');
@@ -34,20 +19,21 @@ function draw() {
   $('in').textContent = dayShort(from); $('out').textContent = dayShort(to);
   $('dates').setAttribute('aria-label', `Check in ${dayLong(from)}, check out ${dayLong(to)}. Change dates`);
   const lost = held && !isFree(held.id, from, to) ? held : null; if (lost) held = null;
+  if (sent && (sent.room !== held || sent.from !== from || sent.to !== to)) sent = null; // another room or other dates is a new request
   for (const r of ROOMS) {
     const b = cells.get(r.id)!, free = isFree(r.id, from, to), mine = held?.id === r.id, was = b.classList.contains('taken');
     const take = b.querySelector('.take')!, lab = b.querySelector('.lab')!;
     b.classList.toggle('taken', !free); b.classList.toggle('mine', mine); take.setAttribute('aria-pressed', String(mine));
-    b.querySelector('.st')!.textContent = !free ? 'Taken' : mine ? 'Your key' : peso(r.price);
+    b.querySelector('.st')!.textContent = !free ? 'Taken' : mine ? (sent ? 'Requested' : 'Your key') : peso(r.price);
     take.setAttribute('aria-label', free ? `${r.name} key, ${peso(r.price)} a night` : `${r.name}, taken on these dates`);
     lab.setAttribute('aria-label', `See inside ${r.name}, sleeps ${r.sleeps}, ${free ? `${peso(r.price)} a night` : 'taken on these dates'}`);
     if (was && free) swing(b, 11);
   }
   const n = to - from, left = freeRooms(from, to).length;
   document.body.classList.toggle('has', !!held);
-  $('pick').innerHTML = held ? `<b>${held.name}</b><span>${nights(n)}, ${peso(held.price * n)}</span>` : left ? `<b>${left} ${left === 1 ? 'room is' : 'rooms are'} free</b><span>${lost ? `${lost.name} is taken on those dates` : 'Tap a key to take it, or a name to look inside'}</span>` : '<b>No rooms are free</b><span>Try other dates</span>';
+  $('pick').innerHTML = sent ? `<b>Request sent</b><span>The owner will text you</span>` : held ? `<b>${held.name}</b><span>${nights(n)}, ${peso(held.price * n)}</span>` : left ? `<b>${left} ${left === 1 ? 'room is' : 'rooms are'} free</b><span>${lost ? `${lost.name} is taken on those dates` : 'Tap a key to take it, or a name to look inside'}</span>` : '<b>No rooms are free</b><span>Try other dates</span>';
   $('slot').innerHTML = held ? key(held.id) : '';
-  $<HTMLButtonElement>('go').hidden = !held;
+  $('go').hidden = !held; $('go').textContent = sent ? 'See request' : 'Request room';
 }
 
 /** Moves the key from where it was to the desk, where it lies on its side. */
@@ -60,6 +46,7 @@ const box = (el: Element) => { const r = el.getBoundingClientRect(); return new 
 
 /** Takes this room's key, or hangs it back up if it is already on the desk. */
 function toggle(r: Room, start: DOMRect) {
+  if (sent?.room === r) return openAsk(sent, sent); // already asked for, so show that instead of dropping it
   const old = held; held = old?.id === r.id ? null : r; draw();
   if (held) carry(start, $('slot').querySelector('img')!); if (old) swing(cells.get(old.id)!, 13);
 }
@@ -72,7 +59,8 @@ board.addEventListener('click', (e) => {
 });
 board.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = (e.target as Element).closest<HTMLElement>('.take'); if (b && !b.contains(e.relatedTarget as Node) && !b.closest('.taken,.mine')) swing(b, 5); });
 
-$('go').addEventListener('click', () => { $('pick').innerHTML = '<b>Next to build</b><span>The guest’s details, then the message you get as the owner</span>'; });
+$('go').addEventListener('click', () => { if (held) openAsk({ room: held, from, to }, sent); });
+onAsk((r) => { sent = r; draw(); }, () => { const old = held; held = null; from = nextFriday(); to = from + 2; draw(); if (old) swing(cells.get(old.id)!, 13); $('dates').focus({ preventScroll: true }); });
 
 // Inside a room ------------------------------------------------------------
 const info = $<HTMLDialogElement>('info'), infoin = $('infoin');
@@ -93,7 +81,7 @@ function showRoom(r: Room) {
   <div class="card">${free && !mine ? `<div class="tag" aria-hidden="true">${shadow(r.id)}${key(r.id)}</div>` : ''}<h2 id="infoh">${r.name}</h2><p class="means">Bisaya for ${r.means}</p>
     <dl>${rows}</dl>
     <p class="fine">Sample photos from Pexels. Yours would go here.</p></div>
-  <div class="infob"><button type="button" class="txt" data-do="back" autofocus>Back</button><button type="button" class="go" data-do="${mine || free ? 'take' : next === null ? 'dates' : 'move'}">${mine ? 'Put the key back' : free ? 'Take this key' : next === null ? 'Change dates' : `Stay from ${dayShort(next)}`}</button></div>`;
+  <div class="infob"><button type="button" class="txt" data-do="back" autofocus>Back</button><button type="button" class="go" data-do="${mine || free ? 'take' : next === null ? 'dates' : 'move'}">${mine ? (sent ? 'See request' : 'Put the key back') : free ? 'Take this key' : next === null ? 'Change dates' : `Stay from ${dayShort(next)}`}</button></div>`;
   // One photo at a time, so the first is never held up by the others. On a slow signal the rest wait for a swipe.
   const strip = infoin.querySelector<HTMLElement>('.strip')!, frames = [...strip.querySelectorAll('picture')], lazy = slowNet(); let at = 0;
   const fill = () => { const f = frames[at], p = r.photos[at++]; if (!f || !p) return; f.innerHTML = photo(...p); const i = f.querySelector('img')!, more = () => { if (!lazy) fill(); }; i.onload = more; i.onerror = () => { f.innerHTML = '<span>This photo needs a signal</span>'; more(); }; };
@@ -109,7 +97,7 @@ function showRoom(r: Room) {
   });
   cells.get(r.id)!.querySelector<HTMLElement>('.lab')!.focus({ preventScroll: true }); // Back returns here, also in Safari
   openBox(info); fill(); infoin.querySelector('.card')!.scrollTop = 0;
-  if (!still()) infoin.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  rise(infoin);
 }
 info.addEventListener('click', (e) => { if (e.target === info) closeBox(info); });
 

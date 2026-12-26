@@ -40,6 +40,19 @@
   <div class="calb"><button type="button" class="txt" id="cancel">Cancel</button><button type="button" class="go" id="done">Show free rooms</button></div>
 </div></dialog>
 <dialog class="info" id="info" aria-labelledby="infoh"><div class="infoin" id="infoin"></div></dialog>
+<dialog class="info ask" id="ask" aria-labelledby="askh"><div class="infoin">
+  <div class="stay"><div class="slot" id="askkey" aria-hidden="true"></div><p class="pick" id="stay"></p></div>
+  <form class="card" id="form" novalidate>
+    <h2 id="askh" tabindex="-1">Who’s staying?</h2>
+    <div class="two"><div class="f"><label for="who">Your name</label><input id="who" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="80" required aria-describedby="who-say"><p id="who-say" aria-live="polite"></p></div>
+    <div class="f"><label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" autocomplete="tel" enterkeyhint="done" maxlength="24" required aria-describedby="phone-say"><p id="phone-say" aria-live="polite">The owner texts this number to confirm.</p></div></div>
+    <fieldset class="f"><legend>Guests, <span id="most"></span></legend><div class="nums" id="guests"></div></fieldset>
+    <div class="f"><label for="note">Note to the owner</label><textarea id="note" name="note" rows="1" maxlength="160" aria-describedby="note-say"></textarea><p id="note-say">Optional. Late arrival, a baby cot, anything else.</p></div>
+    <p class="fine">This is a sample page, so nothing you type is sent.</p>
+  </form>
+  <div class="card" id="after" hidden></div>
+  <div class="infob"><button type="button" class="txt" data-close>Back</button><span class="free">No payment now</span><button type="submit" form="form" class="go">Send request</button><button type="button" class="txt" id="again" data-after="1" hidden>Start again</button><button type="button" class="go" data-after="1" data-close hidden>Done</button></div>
+</div></dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
