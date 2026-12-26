@@ -1,5 +1,6 @@
 // The guest's card: typing, mistakes, sending, starting again. Usage: npm test
-import {launch,ok,done,PICK,z} from './lib.mjs';import {serve} from './serve.mjs';const srv=await serve('dist',4354),U='http://127.0.0.1:4354/',b=await launch({port:9423});
+// MOUSE says there is a mouse, because the machine that runs this may not have one. The phone tests switch to touch instead.
+import {launch,ok,done,PICK,z} from './lib.mjs';import {serve} from './serve.mjs';const MOUSE=['--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4'],srv=await serve('dist',4354),U='http://127.0.0.1:4354/',b=await launch({port:9423,flags:MOUSE});
 const HELP=`window.$=q=>document.querySelector(q);window.put=(q,v)=>{$(q).value=v;$(q).dispatchEvent(new Event('input',{bubbles:true}))};window.up=()=>$('#ask').open||$('#ask').hasAttribute('open');`;
 const start=async(size,before='')=>{const t=await b.tab(size);await t.s('Emulation.setFocusEmulationEnabled',{enabled:true});if(size?.mobile!==false)await t.s('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});await t.s('Page.addScriptToEvaluateOnNewDocument',{source:HELP+before});await t.go(U,900);return t};
 const ask=async(t,room='pawikan')=>{await t.tap(`[data-room=${room}] .take`,250);await t.tap('#go',450)},send=t=>t.ev(`$('.infob [type=submit]').click()`),at=t=>t.ev('document.activeElement.id'),say=(t,f)=>t.ev(`$('#${f}-say').textContent`);
